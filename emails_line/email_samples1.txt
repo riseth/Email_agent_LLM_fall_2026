@@ -1,0 +1,4 @@
+Dear Customer, We detected unusual activity on your account. Click here to verify your identity within 24 hours or your account will be permanently suspended: http://secure-verify-account.com/login. Failure to act will result in loss of access . Bye, Jane
+Your payment for invoice #4471 is now 30 days overdue. Please remit payment via the attached link to avoid service interruption and late fees: http://billing-payportal.net/pay?id=4471 . Bye, Mark
+Your corporate password expires today. To avoid being locked out, log in immediately at http://it-helpdesk-portal.info/reset and confirm your current credentials . Bye, Jana
+A confidential HR document has been shared with you. Click below to view it using your company email login: http://hr-docs-share.co/view?ref=98213 . Bye, Tim
