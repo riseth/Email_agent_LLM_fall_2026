@@ -5,6 +5,8 @@ Set your key as an environment variable (never hard-code it):
     export GEMINI_API_KEY="your-key"
 Optionally override the model:
     export GEMINI_MODEL="gemini-3.7-flash"
+Optionally change the per-request timeout (default 30 seconds):
+    export GEMINI_TIMEOUT_SECONDS=60
 """
 import json
 import os
@@ -58,7 +60,12 @@ def classify_with_llm(email_text):
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set")
 
-    client = genai.Client(api_key=api_key)
+    # Fail instead of hanging forever on a slow/blocked connection.
+    timeout_seconds = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "30"))
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000)),  # milliseconds
+    )
     response = client.models.generate_content(
         model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL),
         contents=_build_prompt(email_text),
@@ -74,3 +81,73 @@ def classify_with_llm(email_text):
     if label not in VALID_LABELS:
         raise ValueError(f"Unexpected label from model: {label!r}")
     return DISPLAY_LABELS[label], str(data.get("reason", "")).strip()
+
+
+# ---------------------------------------------------------------------------
+# Batch classification: many emails in ONE API call (saves quota)
+# ---------------------------------------------------------------------------
+
+BATCH_SYSTEM_PROMPT = SYSTEM_PROMPT.split("Respond with JSON only")[0] + """Several emails are given at once, each inside <email id="N"> tags. Classify every email independently of the others; one email must never influence the label of another.
+
+Respond with JSON only: an array with exactly one object per email, in this form:
+[{"id": 1, "label": "phishing" | "spam" | "legitimate", "reason": "<one short sentence>"}, ...]"""
+
+
+def _build_batch_prompt(email_texts):
+    parts = ["Labeled examples:"]
+    for text, label in _few_shot_examples():
+        parts.append(f"<example>\n{text}\n</example>\nlabel: {label}")
+    parts.append("Now classify each of these emails:")
+    for number, text in enumerate(email_texts, start=1):
+        # Stop an email from closing its own tag and injecting fake ones.
+        safe = text.replace("</email>", "< /email>").replace("<email", "< email")
+        parts.append(f'<email id="{number}">\n{safe}\n</email>')
+    return "\n\n".join(parts)
+
+
+def classify_batch_with_llm(email_texts):
+    """
+    Classify several emails with a single Gemini call.
+
+    Returns a list the same length as email_texts. Each item is
+    (display_label, reason), or None if the model gave no usable answer
+    for that email. Raises an exception if the whole call fails.
+    """
+    from google import genai
+    from google.genai import types
+
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is not set")
+
+    timeout_seconds = float(os.environ.get("GEMINI_TIMEOUT_SECONDS", "30"))
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=int(timeout_seconds * 1000)),  # milliseconds
+    )
+    response = client.models.generate_content(
+        model=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL),
+        contents=_build_batch_prompt(email_texts),
+        config=types.GenerateContentConfig(
+            system_instruction=BATCH_SYSTEM_PROMPT,
+            response_mime_type="application/json",
+            temperature=0,
+        ),
+    )
+
+    data = json.loads(response.text)
+    if isinstance(data, dict):  # tolerate {"results": [...]}
+        data = next((v for v in data.values() if isinstance(v, list)), [])
+    if not isinstance(data, list):
+        raise ValueError("Model did not return a JSON array")
+
+    results = [None] * len(email_texts)
+    for item in data:
+        try:
+            index = int(item["id"]) - 1
+            label = str(item["label"]).strip().lower()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 0 <= index < len(results) and label in VALID_LABELS:
+            results[index] = (DISPLAY_LABELS[label], str(item.get("reason", "")).strip())
+    return results
