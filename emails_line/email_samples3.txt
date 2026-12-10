@@ -1,0 +1,12 @@
+Hi everyone, here are today's standup notes: Sarah finished the auth refactor and it's in review. Mike is blocked on the staging environment, ticket filed as INFRA-482. I'll follow up with DevOps this afternoon. No meeting tomorrow due to the holiday. Bye, Jane
+
+Hi June, this is a reminder that your appointment with Dr. Alvarez is scheduled for Thursday at 2:00 PM. Please arrive 10 minutes early. Call us at the office number if you need to reschedule. Bye, Bryan
+
+Hi Steve, Thanks for putting this together. A couple of notes: line item 4 looks high compared to last quarter, can you double check the vendor quote? Otherwise this looks good to send to finance. Bye, Sam
+
+Good news Jane! Your order #10293 has shipped and is on its way. You can track your package using the carrier's tracking number in your order history on our website (no link needed, just log in directly as usual). Bye, Cindy
+
+Hey John, a few of us are grabbing lunch on Friday around noon at the taco place near the office. Let me know if you want to join. Bye, Tom
+
+Hi Mark, Quick note - I moved our 1:1 from 2pm to 3pm today, same room. Let me know if that doesn't work. Bye, Jack
+
